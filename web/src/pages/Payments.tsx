@@ -24,6 +24,23 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'duplicate', label: 'Possible duplicates' },
 ];
 
+/** Easy wins first: clean matches, then the ones that need a decision, then the unmatched. */
+function rank(p: PaymentDto): number {
+  if (p.duplicateOfId !== null) return 4;
+  switch (p.match?.kind) {
+    case 'exact':
+      return 0;
+    case 'partial':
+      return 1;
+    case 'overpay':
+      return 2;
+    case 'ambiguous':
+      return 3;
+    default:
+      return 5;
+  }
+}
+
 function matchesFilter(p: PaymentDto, f: Filter): boolean {
   const k = p.match?.kind;
   switch (f) {
@@ -61,7 +78,12 @@ export function PaymentsPage() {
       ) as Record<Filter, number>,
     [payments],
   );
-  const shown = tab === 'inbox' ? payments.filter((p) => matchesFilter(p, filter)) : payments;
+  const shown =
+    tab === 'inbox'
+      ? payments
+          .filter((p) => matchesFilter(p, filter))
+          .sort((a, b) => rank(a) - rank(b) || b.receivedAt - a.receivedAt)
+      : payments;
 
   const confirm = async (
     p: PaymentDto,
