@@ -655,6 +655,70 @@ export function seedDemo(db: Db, opts: SeedOptions) {
         }),
     );
 
+    // Orders that were just paid and are waiting at the packing bench.
+    const paidPlanted = (
+      who: (typeof customers)[number],
+      minutesAgo: number,
+      lines: [string, number][],
+      delivery: boolean,
+      pack: boolean,
+    ) => {
+      const h = planted(who, minutesAgo, lines, delivery);
+      at(ago(minutesAgo - 3), () => {
+        if (!h.id || !h.total) return;
+        const pid = ingestPayments(
+          brian,
+          [parsed(h.total, who, orderNumber(h.id), clock.t - 20_000)],
+          'sms',
+        ).created[0] as number;
+        confirmPayment(brian, pid, h.id);
+      });
+      if (pack) at(ago(minutesAgo - 15), () => void (h.id && move(chege, h.id, 'packed', 'paid')));
+    };
+    paidPlanted(
+      customers[6] as (typeof customers)[number],
+      32,
+      [
+        ['Maize flour (2 kg)', 3],
+        ['Fresh milk (500 ml)', 4],
+        ['Sliced bread (400 g)', 2],
+        ['Tomatoes', 1],
+      ],
+      true,
+      false,
+    );
+    paidPlanted(
+      customers[7] as (typeof customers)[number],
+      26,
+      [
+        ['Cooking oil (1 L)', 2],
+        ['White sugar (1 kg)', 2],
+      ],
+      true,
+      false,
+    );
+    paidPlanted(
+      customers[8] as (typeof customers)[number],
+      22,
+      [
+        ['Toilet paper (4 rolls)', 2],
+        ['Bar soap (Single bar)', 3],
+        ['Washing powder (500 g)', 1],
+      ],
+      false,
+      false,
+    );
+    paidPlanted(
+      customers[9] as (typeof customers)[number],
+      41,
+      [
+        ['Eggs (Half tray (15))', 2],
+        ['Kale (sukuma wiki)', 3],
+      ],
+      true,
+      true,
+    );
+
     // Leave a handful of items running low so the dashboard has something to say.
     at(ago(240), () => {
       const low = variants.filter((_, i) => i % 11 === 3).slice(0, 7);

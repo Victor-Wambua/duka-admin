@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { computeClose } from '../domain/close.js';
+import { computeClose } from '../../shared/close.js';
 import { toCsv, parseCsv } from '../lib/csv.js';
 import { addDays, dayBounds, dayKey, isDay } from '../lib/time.js';
 import { makeEnv, sms, T0 } from './helpers.js';

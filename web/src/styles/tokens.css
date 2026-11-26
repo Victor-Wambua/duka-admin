@@ -1,0 +1,108 @@
+/* Design tokens. Everything visual reads from these. */
+:root {
+  --font:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.875rem;
+  --fs-lg: 1rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.75rem;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+
+  --bg: #f4f2ec;
+  --surface: #ffffff;
+  --surface-2: #faf9f5;
+  --surface-3: #efece4;
+  --border: #e3dfd3;
+  --border-strong: #cdc7b6;
+  --text: #19203a;
+  --text-2: #4b526a;
+  --text-3: #666d83;
+
+  --navy: #14213d;
+  --navy-2: #1d2d52;
+  --amber: #fca311;
+  --primary: #14213d;
+  --primary-hover: #1d2d52;
+  --primary-ink: #ffffff;
+  --link: #1f4fb8;
+  --focus: #1f6fe0;
+
+  --ok: #17724a;
+  --ok-bg: #e3f3ea;
+  --warn: #8a5300;
+  --warn-bg: #fdf0d6;
+  --bad: #b3261e;
+  --bad-bg: #fbe5e3;
+  --info: #234fa6;
+  --info-bg: #e5edfb;
+  --violet: #5440b8;
+  --violet-bg: #ebe7fa;
+  --neutral-bg: #ebe8df;
+
+  --shadow-1: 0 1px 2px rgba(20, 33, 61, 0.06);
+  --shadow-2: 0 8px 28px rgba(20, 33, 61, 0.16);
+
+  --sidebar-w: 224px;
+  --heat-0: #efece4;
+  --heat-1: #fde6b3;
+  --heat-2: #fbc566;
+  --heat-3: #f2a02a;
+  --heat-4: #c97a0b;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1426;
+    --surface: #151d33;
+    --surface-2: #19223b;
+    --surface-3: #202b49;
+    --border: #28345a;
+    --border-strong: #3a4873;
+    --text: #e9ecf5;
+    --text-2: #b0b7cc;
+    --text-3: #8f98b1;
+
+    --primary: #fca311;
+    --primary-hover: #ffb43a;
+    --primary-ink: #14213d;
+    --link: #8fb4ff;
+    --focus: #7fb0ff;
+
+    --ok: #6fd6a2;
+    --ok-bg: #12382a;
+    --warn: #ffc765;
+    --warn-bg: #3d2d0c;
+    --bad: #ff8d84;
+    --bad-bg: #431b19;
+    --info: #9bbcff;
+    --info-bg: #172a52;
+    --violet: #c0b4ff;
+    --violet-bg: #2a2352;
+    --neutral-bg: #232d4a;
+
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-2: 0 8px 28px rgba(0, 0, 0, 0.5);
+    --heat-0: #202b49;
+    --heat-1: #4a3a1a;
+    --heat-2: #8a6119;
+    --heat-3: #c88a1c;
+    --heat-4: #fca311;
+    color-scheme: dark;
+  }
+}

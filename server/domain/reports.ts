@@ -5,7 +5,7 @@ import type { CsvCell } from '../lib/csv.js';
 import { toCsv } from '../lib/csv.js';
 import { addDays, dayBounds, dayKey, isDay, sqlDay } from '../lib/time.js';
 import { audit } from './audit.js';
-import { computeClose } from './close.js';
+import { computeClose } from '../../shared/close.js';
 import type { Ctx } from './context.js';
 import type { DayFigures, CloseRecord } from '../../shared/dto.js';
 
