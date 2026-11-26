@@ -4,6 +4,7 @@ import { all, get, run } from '../db/connection.js';
 import { notFound } from '../lib/errors.js';
 import { audit } from './audit.js';
 import type { Ctx } from './context.js';
+import type { OrderSummary } from '../../shared/dto.js';
 
 export interface OrderRow {
   id: number;
@@ -35,26 +36,6 @@ export const ORDER_SELECT = `
     FROM orders o
     JOIN customers c ON c.id = o.customer_id
     LEFT JOIN staff s ON s.id = o.created_by`;
-
-export interface OrderSummary {
-  id: number;
-  number: string;
-  customerId: number;
-  customerName: string;
-  customerPhone: string | null;
-  channel: Channel;
-  status: OrderStatus;
-  deliveryMethod: DeliveryMethod;
-  address: string | null;
-  note: string | null;
-  totalKes: number;
-  paidKes: number;
-  balanceKes: number;
-  itemCount: number;
-  createdAt: number;
-  updatedAt: number;
-  createdByName: string | null;
-}
 
 export function toSummary(r: OrderRow): OrderSummary {
   return {

@@ -7,19 +7,9 @@ import { addDays, dayBounds, dayKey, isDay, sqlDay } from '../lib/time.js';
 import { audit } from './audit.js';
 import { computeClose } from './close.js';
 import type { Ctx } from './context.js';
+import type { DayFigures, CloseRecord } from '../../shared/dto.js';
 
 const NET = `p.amount_kes - COALESCE((SELECT SUM(a.amount_kes) FROM payment_allocations a WHERE a.payment_id = p.id AND a.kind = 'refund'), 0)`;
-
-export interface DayFigures {
-  day: string;
-  orders: number;
-  salesKes: number;
-  cashKes: number;
-  mpesaConfirmedKes: number;
-  mpesaPendingKes: number;
-  mpesaDismissedKes: number;
-  pendingPayments: number;
-}
 
 export function dayFigures(ctx: Pick<Ctx, 'db' | 'tzOffsetMinutes'>, day: string): DayFigures {
   const [start, end] = dayBounds(day, ctx.tzOffsetMinutes);
@@ -48,21 +38,6 @@ export function dayFigures(ctx: Pick<Ctx, 'db' | 'tzOffsetMinutes'>, day: string
     mpesaDismissedKes: sum('mpesa', 'dismissed'),
     pendingPayments: pay.filter((r) => r.status === 'pending').reduce((s, r) => s + r.n, 0),
   };
-}
-
-export interface CloseRecord {
-  day: string;
-  openingFloatKes: number;
-  expectedCashKes: number;
-  countedCashKes: number;
-  cashVarianceKes: number;
-  expectedMpesaKes: number;
-  countedMpesaKes: number;
-  mpesaVarianceKes: number;
-  pendingPayments: number;
-  note: string | null;
-  closedByName: string;
-  closedAt: number;
 }
 
 interface CloseRow {

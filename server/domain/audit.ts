@@ -1,5 +1,6 @@
 import { all, run } from '../db/connection.js';
 import type { Ctx } from './context.js';
+import type { AuditEntry } from '../../shared/dto.js';
 
 export function audit(ctx: Ctx, entity: string, entityId: number, action: string, detail?: object) {
   run(
@@ -12,14 +13,6 @@ export function audit(ctx: Ctx, entity: string, entityId: number, action: string
     action,
     detail ? JSON.stringify(detail) : null,
   );
-}
-
-export interface AuditEntry {
-  id: number;
-  at: number;
-  action: string;
-  detail: Record<string, unknown> | null;
-  staffName: string | null;
 }
 
 export function auditFor(ctx: Pick<Ctx, 'db'>, entity: string, entityId: number): AuditEntry[] {

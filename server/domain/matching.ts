@@ -4,6 +4,7 @@ import {
   CONFIDENCE_LOW,
   CONFIDENCE_MEDIUM,
 } from '../../shared/constants.js';
+import type { AmountRelation, Confidence, MatchKind } from '../../shared/dto.js';
 
 export interface OpenOrder {
   id: number;
@@ -23,9 +24,6 @@ export interface MatchablePayment {
   receivedAt: number;
 }
 
-export type AmountRelation = 'exact' | 'partial' | 'overpay';
-export type Confidence = 'high' | 'medium' | 'low';
-
 export interface Candidate {
   orderId: number;
   score: number;
@@ -33,8 +31,6 @@ export interface Candidate {
   relation: AmountRelation;
   reasons: string[];
 }
-
-export type MatchKind = AmountRelation | 'ambiguous' | 'unmatched';
 
 export interface MatchResult {
   kind: MatchKind;

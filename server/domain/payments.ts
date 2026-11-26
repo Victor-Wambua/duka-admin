@@ -8,6 +8,13 @@ import { matchPayment, orderIdFromReference } from './matching.js';
 import type { ParsedPayment } from './mpesaParser.js';
 import { getOrderRow, markPaidIfCovered, openOrdersWithBalance } from './orderCore.js';
 import type { PaymentMethod, PaymentStatus } from '../../shared/constants.js';
+import type {
+  CandidateDto,
+  PaymentDto,
+  ConfirmResult,
+  IngestResult,
+  MatchDto,
+} from '../../shared/dto.js';
 
 const DUPLICATE_WINDOW_MS = 30 * 60_000;
 
@@ -41,48 +48,6 @@ const PAYMENT_SELECT = `
     LEFT JOIN payments d ON d.id = p.duplicate_of
     LEFT JOIN staff s ON s.id = p.resolved_by`;
 
-export interface CandidateDto {
-  orderId: number;
-  number: string;
-  customerName: string;
-  totalKes: number;
-  balanceKes: number;
-  createdAt: number;
-  score: number;
-  confidence: 'high' | 'medium' | 'low';
-  relation: 'exact' | 'partial' | 'overpay';
-  reasons: string[];
-}
-
-export interface PaymentDto {
-  id: number;
-  method: PaymentMethod;
-  source: 'sms' | 'csv' | 'manual';
-  txCode: string | null;
-  amountKes: number;
-  payerPhone: string | null;
-  payerName: string | null;
-  accountRef: string | null;
-  receivedAt: number;
-  status: PaymentStatus;
-  duplicateOfId: number | null;
-  duplicateOfCode: string | null;
-  note: string | null;
-  allocatedKes: number;
-  refundedKes: number;
-  unallocatedKes: number;
-  resolvedByName: string | null;
-  resolvedAt: number | null;
-  /** Reference points at an order that is already fully paid: likely a second payment for it. */
-  alreadyPaidOrderNumber: string | null;
-  match:
-    | (Omit<MatchResult, 'candidates' | 'best'> & {
-        candidates: CandidateDto[];
-        best: CandidateDto | null;
-      })
-    | null;
-}
-
 function toDto(r: PaymentRow): PaymentDto {
   return {
     id: r.id,
@@ -108,7 +73,11 @@ function toDto(r: PaymentRow): PaymentDto {
   };
 }
 
-function enrichMatch(payment: PaymentDto, orders: OpenOrder[], names: Map<number, OpenOrder>) {
+function enrichMatch(
+  payment: PaymentDto,
+  orders: OpenOrder[],
+  names: Map<number, OpenOrder>,
+): MatchDto {
   const result = matchPayment(
     {
       amountKes: payment.unallocatedKes > 0 ? payment.unallocatedKes : payment.amountKes,
@@ -187,11 +156,6 @@ export function getPayment(ctx: Pick<Ctx, 'db'>, id: number): PaymentDto {
   return toDto(row);
 }
 
-export interface IngestResult {
-  created: number[];
-  duplicates: string[];
-}
-
 /** Insert parsed M-Pesa payments as `pending`. A transaction code that already exists is skipped, so re-importing is safe. */
 export function ingestPayments(
   ctx: Ctx,
@@ -247,15 +211,6 @@ export function ingestPayments(
     }
     return { created, duplicates };
   });
-}
-
-export interface ConfirmResult {
-  paymentId: number;
-  orderId: number;
-  allocatedKes: number;
-  excessKes: number;
-  orderStatus: string;
-  balanceKes: number;
 }
 
 /**

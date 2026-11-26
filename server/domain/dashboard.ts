@@ -3,27 +3,9 @@ import { all, get } from '../db/connection.js';
 import type { Ctx } from './context.js';
 import { onHandMap } from './stock.js';
 import type { OrderStatus } from '../../shared/constants.js';
+import type { DashboardDto } from '../../shared/dto.js';
 
 const NET = `p.amount_kes - COALESCE((SELECT SUM(a.amount_kes) FROM payment_allocations a WHERE a.payment_id = p.id AND a.kind = 'refund'), 0)`;
-
-export interface DashboardDto {
-  today: string;
-  takings: { cashKes: number; mpesaKes: number; totalKes: number; paymentCount: number };
-  awaiting: { count: number; kes: number };
-  ordersToday: { count: number; salesKes: number };
-  statusCounts: Record<OrderStatus, number>;
-  lowStock: {
-    variantId: number;
-    name: string;
-    sku: string;
-    onHand: number;
-    reorderLevel: number;
-  }[];
-  bestSellers: { name: string; qty: number; revenueKes: number }[];
-  salesByDay: { day: string; orders: number; salesKes: number; takingsKes: number }[];
-  hourly: { hour: number; orders: number }[];
-  hourlyToday: { hour: number; orders: number }[];
-}
 
 export function dashboard(ctx: Pick<Ctx, 'db' | 'now' | 'tzOffsetMinutes'>): DashboardDto {
   const off = ctx.tzOffsetMinutes;
@@ -109,7 +91,7 @@ export function dashboard(ctx: Pick<Ctx, 'db' | 'now' | 'tzOffsetMinutes'>): Das
     `SELECT i.name, SUM(i.qty) AS qty, SUM(i.line_total_kes) AS revenue
        FROM order_items i JOIN orders o ON o.id = i.order_id
       WHERE o.status <> 'cancelled' AND o.created_at >= ? AND o.created_at < ?
-      GROUP BY i.variant_id ORDER BY revenue DESC LIMIT 5`,
+      GROUP BY i.variant_id ORDER BY qty DESC, revenue DESC LIMIT 5`,
     rangeStart,
     todayEnd,
   ).map((r) => ({ name: r.name, qty: r.qty, revenueKes: r.revenue }));

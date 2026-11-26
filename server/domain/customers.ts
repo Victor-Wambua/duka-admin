@@ -3,22 +3,9 @@ import { all, get, run } from '../db/connection.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { audit } from './audit.js';
 import type { Ctx } from './context.js';
-import type { OrderSummary } from './orderCore.js';
 import { toSummary, ORDER_SELECT } from './orderCore.js';
 import type { OrderRow } from './orderCore.js';
-
-export interface CustomerDto {
-  id: number;
-  name: string;
-  phone: string | null;
-  note: string | null;
-  createdAt: number;
-  orderCount: number;
-  lifetimeValueKes: number;
-  outstandingKes: number;
-  creditKes: number;
-  lastOrderAt: number | null;
-}
+import type { CustomerDto, OrderSummary } from '../../shared/dto.js';
 
 const STATS_SQL = `
   SELECT c.id, c.name, c.phone, c.note, c.created_at,

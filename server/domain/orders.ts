@@ -8,13 +8,13 @@ import { normalisePhone, orderNumber } from '../../shared/money.js';
 import { allowedTransitions, canTransition } from '../../shared/transitions.js';
 import { all, get, run, tx } from '../db/connection.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
-import type { AuditEntry } from './audit.js';
 import { audit, auditFor } from './audit.js';
 import type { Ctx } from './context.js';
-import type { OrderRow, OrderSummary } from './orderCore.js';
+import type { OrderRow } from './orderCore.js';
 import { getOrderRow, ORDER_SELECT, toSummary } from './orderCore.js';
 import { recordPayment } from './payments.js';
 import { appendLedger, onHand } from './stock.js';
+import type { OrderDetail, OrderSummary, PackingOrder } from '../../shared/dto.js';
 
 export interface CreateOrderInput {
   customer: { id: number } | { name: string; phone?: string | undefined };
@@ -332,32 +332,6 @@ export function boardOrders(ctx: Pick<Ctx, 'db'>, sinceMs: number): OrderSummary
   return rows.map(toSummary);
 }
 
-export interface OrderDetail extends OrderSummary {
-  deliveryFeeKes: number;
-  subtotalKes: number;
-  cancelReason: string | null;
-  items: {
-    id: number;
-    variantId: number;
-    sku: string;
-    name: string;
-    unitPriceKes: number;
-    qty: number;
-    lineTotalKes: number;
-  }[];
-  payments: {
-    paymentId: number;
-    method: PaymentMethod;
-    txCode: string | null;
-    amountKes: number;
-    reason: string | null;
-    at: number;
-    staffName: string | null;
-  }[];
-  timeline: AuditEntry[];
-  nextStatuses: OrderStatus[];
-}
-
 export function orderDetail(ctx: Pick<Ctx, 'db'>, id: number): OrderDetail {
   const row = getOrderRow(ctx.db, id);
   const items = all<{
@@ -411,19 +385,6 @@ export function orderDetail(ctx: Pick<Ctx, 'db'>, id: number): OrderDetail {
     timeline: auditFor(ctx, 'order', id),
     nextStatuses: allowedTransitions(row.status, row.delivery_method),
   };
-}
-
-export interface PackingOrder {
-  id: number;
-  number: string;
-  status: OrderStatus;
-  deliveryMethod: DeliveryMethod;
-  customerName: string;
-  address: string | null;
-  note: string | null;
-  createdAt: number;
-  items: { name: string; qty: number }[];
-  nextStatuses: OrderStatus[];
 }
 
 /** What a packer may see: no prices, no payments, no phone numbers. */

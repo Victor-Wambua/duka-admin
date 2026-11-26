@@ -3,6 +3,7 @@ import { all, get, run, tx } from '../db/connection.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { audit } from './audit.js';
 import type { Ctx } from './context.js';
+import type { LedgerRow, VariantDto, ProductDto } from '../../shared/dto.js';
 
 export function onHand(db: Ctx['db'], variantId: number): number {
   return (
@@ -137,19 +138,6 @@ export function stockTake(ctx: Ctx, variantId: number, counted: number, note: st
   });
 }
 
-export interface LedgerRow {
-  id: number;
-  kind: LedgerKind;
-  qtyDelta: number;
-  balance: number;
-  unitCostKes: number | null;
-  refType: string | null;
-  refId: number | null;
-  reason: string | null;
-  staffName: string | null;
-  createdAt: number;
-}
-
 /** Newest first, each row carrying the running balance after it. */
 export function ledgerFor(ctx: Pick<Ctx, 'db'>, variantId: number, limit = 100, offset = 0) {
   const rows = all<{
@@ -187,25 +175,6 @@ export function ledgerFor(ctx: Pick<Ctx, 'db'>, variantId: number, limit = 100, 
     staffName: r.staff_name,
     createdAt: r.created_at,
   }));
-}
-
-export interface VariantDto {
-  id: number;
-  productId: number;
-  sku: string;
-  label: string;
-  priceKes: number;
-  costKes: number | null;
-  reorderLevel: number;
-  allowNegative: boolean;
-  onHand: number;
-  low: boolean;
-}
-export interface ProductDto {
-  id: number;
-  name: string;
-  category: string;
-  variants: VariantDto[];
 }
 
 export function listProducts(ctx: Pick<Ctx, 'db'>, includeCost: boolean): ProductDto[] {
