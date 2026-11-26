@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": { "noEmit": false, "outDir": "dist/node", "sourceMap": false },
+  "include": ["server", "shared"],
+  "exclude": ["**/*.test.ts", "server/test"]
+}
