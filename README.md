@@ -7,9 +7,23 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Node](https://img.shields.io/badge/Node-22%20%7C%2024-339933)
 
+**Live demo: <https://victor-wambua.github.io/duka-admin/>** (runs in your browser on invented data). Companion demo, the customer-facing shop: <https://victor-wambua.github.io/duka-storefront/>.
+
 > **Status: portfolio build.** It runs locally on synthetic sample data. There is no live M-Pesa connection; payments come in as pasted text or CSV in a [documented, synthetic format](docs/MPESA-FORMAT.md).
 
 ![Today dashboard](docs/screenshots/dashboard.png)
+
+## Live demo
+
+The [live demo](https://victor-wambua.github.io/duka-admin/) is static: GitHub Pages serves files, so the server is replaced by code running in your browser.
+
+- **Approach: the real code, in the browser.** The React app, the Hono app (`server/app.ts`, routes, domain, schema, seed) are the repository's own files. Only the database driver and the transport differ: `node:sqlite` becomes SQLite compiled to WebAssembly (sql.js) behind the same `Db` interface (`server/db/sqljs.ts`), and `fetch('/api/...')` is answered by passing the request to the Hono app in the page.
+- **Real:** state machine, append-only stock ledger and triggers, M-Pesa parser and matching, end-of-day maths, role checks, CSRF token, login throttling, scrypt (N=16384) and SHA-256 session hashing.
+- **Simulated:** no HTTP or TLS, a small cookie jar in the page, the database file kept in your browser's IndexedDB. You control the page, so sign-in and roles protect nothing in the demo.
+- **Parity:** `npm run test:api:sqljs` runs the whole API suite against the sql.js adapter. `npm run test:demo` covers the crypto stand-ins, the cookie jar and the in-page API; `npm run test:e2e:demo` drives the built demo in a browser, including offline reload.
+- Everything is invented, kept in your browser, and works offline after one visit. `npm run dev:demo` runs it locally; the code is in [`demo/`](demo/).
+
+![How this demo works](docs/screenshots/demo-guide.png)
 
 ## The problem
 
@@ -28,10 +42,11 @@ Duka Admin ties the three together: an order, the money that paid for it, and th
 - **Roles.** Owner, cashier and packer, enforced on the server. A packer sees only a phone-friendly packing queue with no prices or payments.
 - **Accessible and responsive.** Keyboard shortcuts (press `?`), visible focus, dark mode, reduced-motion support, and a layout that works from 360px.
 
-|                                                        |                                                        |
-| ------------------------------------------------------ | ------------------------------------------------------ |
-| ![Orders board](docs/screenshots/orders-board.png)     | ![Payments inbox](docs/screenshots/payments-inbox.png) |
-| ![Stock ledger](docs/screenshots/inventory-ledger.png) | ![Daily close](docs/screenshots/daily-close.png)       |
+|                                                        |                                                               |
+| ------------------------------------------------------ | ------------------------------------------------------------- |
+| ![Orders board](docs/screenshots/orders-board.png)     | ![Payments inbox](docs/screenshots/payments-inbox.png)        |
+| ![Stock ledger](docs/screenshots/inventory-ledger.png) | ![Ambiguous payment](docs/screenshots/payments-ambiguous.png) |
+| ![Daily close](docs/screenshots/daily-close.png)       |                                                               |
 
 Packing queue on a phone: [docs/screenshots/packing-mobile.png](docs/screenshots/packing-mobile.png)
 
@@ -99,13 +114,17 @@ npm run check       # lint + typecheck + tests
 
 Last run on my machine (Node 26 locally; CI runs Node 22 and 24):
 
-| Suite                           | Count           | Covers                                                                                                                                                           |
-| ------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API (`node:test`, in-memory DB) | **161 passing** | Order state machine and invalid moves, ledger invariants (random 400-step run), payment matching, parser, a 98-case role matrix, auth and CSRF, end-of-day maths |
-| Web (Vitest + Testing Library)  | **34 passing**  | Kanban keyboard moves, payment card rules, charts, formatting                                                                                                    |
-| End-to-end (Playwright)         | **2 passing**   | Login → create order → confirm payment from the inbox → mark packed → dashboard takings; packer cannot reach money screens                                       |
+| Suite                                                                   | Count                | Covers                                                                                                                                                           |
+| ----------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API (`node:test`, in-memory DB, run on node:sqlite and again on sql.js) | **161 passing** each | Order state machine and invalid moves, ledger invariants (random 400-step run), payment matching, parser, a 98-case role matrix, auth and CSRF, end-of-day maths |
+| Web (Vitest + Testing Library)                                          | **34 passing**       | Kanban keyboard moves, payment card rules, charts, formatting                                                                                                    |
+| End-to-end (Playwright)                                                 | **2 passing**        | Login → create order → confirm payment from the inbox → mark packed → dashboard takings; packer cannot reach money screens                                       |
 
 Tests are offline and deterministic: an injected clock, an in-memory database and no network.
+
+## Accessibility notes
+
+A review of the demo build changed: a distinct page title per view, an `h1` on the sign-in screen, underlined links inside text, darker secondary text and heat-strip colours (all 4.5:1 or better, light and dark), a mobile bottom bar that no longer crowds (account actions moved to the top of the page), 44px controls on touch screens, focusable scrolling tables, and no sideways scroll down to 320px. Checked with axe-core and keyboard use; not tested with a screen reader.
 
 ## Project layout
 
@@ -116,6 +135,7 @@ server/           Hono app, domain logic, SQLite schema, seed, API tests
   auth/           scrypt, sessions, CSRF
   seed/           deterministic synthetic demo shop
 shared/           permissions, order state machine, DTOs, close arithmetic (used by both sides)
+demo/             Static in-browser demo: sql.js adapter wiring, in-page API, notice bar, tests
 web/              React app, hand-written CSS with design tokens, SVG charts, unit tests
 e2e/              Playwright flow
 docs/             CASE-STUDY.md, MPESA-FORMAT.md, screenshots

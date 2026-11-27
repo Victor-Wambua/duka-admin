@@ -1,0 +1,182 @@
+/* Demo-only chrome: the notice bar, the guide dialog and the footer. The app's own styles come from web/src/styles. */
+:root {
+  --demo-bar-h: 0px;
+  --demo-bg: #fff4d9;
+  --demo-ink: #3a2a00;
+  --demo-line: #e0c78a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --demo-bg: #3d2d0c;
+    --demo-ink: #ffe9b8;
+    --demo-line: #6b5420;
+  }
+}
+.boot {
+  padding: var(--s-6) var(--s-4);
+  color: var(--text-2);
+}
+
+.demo-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-2) var(--s-4);
+  background: var(--demo-bg);
+  color: var(--demo-ink);
+  border-bottom: 1px solid var(--demo-line);
+  font-size: var(--fs-md);
+}
+.demo-bar p {
+  flex: 1 1 28rem;
+  max-width: 62rem;
+}
+.demo-bar a,
+.demo-foot a,
+.demo-sec a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.demo-bar a {
+  color: inherit;
+  font-weight: 650;
+}
+.demo-bar-actions {
+  display: flex;
+  gap: var(--s-2);
+}
+.demo-bar .btn {
+  min-height: 36px;
+}
+
+/* The app's shell fills the viewport; leave room for the bar above it. */
+.shell {
+  min-height: calc(100vh - var(--demo-bar-h));
+}
+.sidebar {
+  top: var(--demo-bar-h);
+  height: calc(100vh - var(--demo-bar-h));
+}
+.login {
+  min-height: calc(100vh - var(--demo-bar-h));
+}
+@media (max-width: 860px) {
+  .demo-bar {
+    position: static;
+  }
+  .sidebar {
+    top: auto;
+    height: auto;
+  }
+}
+
+.demo-foot {
+  padding: var(--s-5) var(--s-4);
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+.demo-foot p {
+  max-width: 62rem;
+  margin-left: calc(var(--sidebar-w) + var(--s-5));
+}
+@media (max-width: 860px) {
+  .demo-foot {
+    padding-bottom: 96px;
+  }
+  .demo-foot p {
+    margin-left: 0;
+  }
+}
+
+.demo-sec {
+  display: grid;
+  gap: var(--s-2);
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--border);
+}
+.demo-sec:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.demo-sec h3 {
+  font-size: var(--fs-lg);
+}
+.demo-sec p,
+.demo-sec li,
+.demo-sec dd {
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.demo-sec code,
+.demo-code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.demo-code {
+  margin: 0;
+  padding: var(--s-3);
+  background: var(--surface-3);
+  border-radius: var(--r-sm);
+  overflow-x: auto;
+  color: var(--text);
+}
+.demo-dl {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+}
+.demo-dl > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--s-3);
+}
+.demo-dl dt {
+  font-weight: 650;
+  color: var(--text);
+}
+.demo-dl dd {
+  margin: 0;
+}
+.demo-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: var(--s-2);
+}
+.demo-samples {
+  display: grid;
+  gap: var(--s-2);
+}
+.demo-samples ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: var(--s-1);
+}
+.demo-samples label {
+  font-weight: 600;
+}
+.demo-samples textarea {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  width: 100%;
+}
+.demo-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+@media (max-width: 520px) {
+  .demo-dl > div {
+    grid-template-columns: 1fr;
+    gap: var(--s-1);
+  }
+}

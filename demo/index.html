@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#14213d" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta
+      name="description"
+      content="Static demo of Duka Admin, a back-office for a small shop: orders, stock ledger, M-Pesa payment matching and end-of-day close. Runs in the browser on invented data."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Duka Admin demo</title>
+  </head>
+  <body>
+    <div id="root">
+      <p id="boot" role="status" class="boot">Setting up the demo shop in your browser…</p>
+    </div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
