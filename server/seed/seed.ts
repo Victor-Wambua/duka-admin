@@ -331,7 +331,8 @@ export function seedDemo(db: Db, opts: SeedOptions) {
           const p = ingestPayments(cashier, [parsed(first, who, ref, clock.t - 30_000)], 'sms');
           const pid = p.created[0] as number;
           at(tConfirm, () => {
-            confirmPayment(cashier, pid, plan.id as number);
+            // Two real sales of the same amount from one payer can land close together on some days.
+            confirmPayment(cashier, pid, plan.id as number, { acknowledgeDuplicate: true });
             if (!split) return fulfil(plan.id as number, clock.t, delivery);
           });
           if (split) {
@@ -340,7 +341,9 @@ export function seedDemo(db: Db, opts: SeedOptions) {
               const rest = (plan.total as number) - first;
               const p2 = ingestPayments(cashier, [parsed(rest, who, ref, clock.t - 30_000)], 'sms');
               at(tSecond + between(1, 6) * MIN, () => {
-                confirmPayment(cashier, p2.created[0] as number, plan.id as number);
+                confirmPayment(cashier, p2.created[0] as number, plan.id as number, {
+                  acknowledgeDuplicate: true,
+                });
                 fulfil(plan.id as number, clock.t, delivery);
               });
             });

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { Db } from './core.js';
 
 const SCHEMA = `
 CREATE TABLE staff (
@@ -185,7 +185,7 @@ CREATE TRIGGER close_no_delete BEFORE DELETE ON day_closes
 
 export const SCHEMA_VERSION = 1;
 
-export function migrate(db: DatabaseSync): void {
+export function migrate(db: Db): void {
   const row = db.prepare('PRAGMA user_version').get() as { user_version: number };
   if (row.user_version >= SCHEMA_VERSION) return;
   db.exec('BEGIN');

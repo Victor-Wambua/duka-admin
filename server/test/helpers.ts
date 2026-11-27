@@ -3,10 +3,19 @@ import { loadConfig } from '../config.js';
 import { hashPassword } from '../auth/password.js';
 import { openDb } from '../db/connection.js';
 import type { Db } from '../db/connection.js';
+import { openSqlJsDb } from '../db/sqljs.js';
 import { run } from '../db/connection.js';
 import type { Role } from '../../shared/constants.js';
 import type { Ctx } from '../domain/context.js';
 import { receiveStock, createProduct } from '../domain/stock.js';
+
+/**
+ * `DUKA_TEST_DB=sqljs npm run test:api` runs this whole suite against SQLite compiled to WebAssembly
+ * (the database the in-browser demo uses) instead of node:sqlite. Same tests, same assertions.
+ */
+const sqlJs =
+  process.env.DUKA_TEST_DB === 'sqljs' ? await (await import('sql.js')).default() : null;
+const openTestDb = (): Db => (sqlJs ? openSqlJsDb(sqlJs) : openDb(':memory:'));
 
 /** 10 March 2026, 09:00 in Nairobi (UTC+3). Tests drive the clock explicitly. */
 export const T0 = Date.parse('2026-03-10T09:00:00+03:00');
@@ -48,7 +57,7 @@ export interface TestEnv {
 }
 
 export async function makeEnv(): Promise<TestEnv> {
-  const db = openDb(':memory:');
+  const db = openTestDb();
   const clock = { t: T0 };
   const config = loadConfig({ DEMO_MODE: 'false' });
   const app = createApp({ db, config, now: () => clock.t });
