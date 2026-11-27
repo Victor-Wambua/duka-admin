@@ -256,7 +256,12 @@ export function PaymentsPage() {
       ) : null}
 
       {list.data && tab === 'history' ? (
-        <div className="table-wrap">
+        <div
+          className="table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Table, scrolls sideways on narrow screens"
+        >
           <table className="t">
             <caption className="sr-only">Recent payments</caption>
             <thead>

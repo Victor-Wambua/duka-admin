@@ -997,6 +997,7 @@ dialog.dlg::backdrop {
   .heat-cell.l2 {
     color: #fff;
   }
+  .heat-cell.l3,
   .heat-cell.l4 {
     color: var(--navy);
   }
@@ -1371,6 +1372,7 @@ kbd {
   border-radius: var(--r-lg);
   padding: var(--s-4);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
   box-shadow: var(--shadow-1);
 }
@@ -1556,4 +1558,82 @@ kbd {
   display: inline-block;
   min-width: 34px;
   font-weight: 800;
+}
+
+/* ---------- Accessibility pass ---------- */
+/* Links inside running text are underlined so they do not rely on colour alone. */
+p a,
+.notice a,
+.foot a,
+.muted a,
+li a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.nav a,
+.brand a {
+  text-decoration: none;
+}
+
+.login-card {
+  max-width: 100%;
+  min-width: 0;
+}
+.login-card .brand h1 {
+  font-size: inherit;
+  letter-spacing: inherit;
+  line-height: 1.2;
+}
+
+.mobile-account {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .mobile-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-bottom: var(--s-3);
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+  }
+  .mobile-account .role {
+    text-transform: capitalize;
+    color: var(--text-3);
+  }
+  /* The bottom bar holds the six places only; account actions moved to the top of the page. */
+  .sidebar-foot {
+    display: none;
+  }
+  .nav a {
+    font-size: clamp(0.625rem, 2.9vw, 0.75rem);
+    letter-spacing: -0.02em;
+    font-weight: 500;
+  }
+}
+
+/* Touch screens: controls are at least 44px tall. */
+@media (pointer: coarse) {
+  .btn,
+  .input,
+  select.input,
+  .tab,
+  .chip {
+    min-height: 44px;
+  }
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .nav a {
+    min-height: 48px;
+  }
+}
+
+/* Long button labels (for example "Confirm to D-0613 (excess KES 300)") wrap instead of pushing the page sideways. */
+.pcard .btn {
+  white-space: normal;
+  text-align: center;
 }

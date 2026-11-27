@@ -42,10 +42,10 @@ export function Login() {
       <main className="card login-card">
         <div className="brand">
           <Logo size={40} />
-          <span>
+          <h1>
             Duka Admin
             <small>{config?.shopName ?? 'Back-office'}</small>
-          </span>
+          </h1>
         </div>
         <form onSubmit={(e) => void submit(e)} style={{ display: 'grid', gap: 'var(--s-3)' }}>
           <Field label="Username">

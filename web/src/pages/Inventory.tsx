@@ -132,7 +132,12 @@ export function InventoryPage() {
             Clear the search or filters.
           </Empty>
         ) : (
-          <div className="table-wrap">
+          <div
+            className="table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Table, scrolls sideways on narrow screens"
+          >
             <table className="t">
               <caption className="sr-only">Stock on hand by product</caption>
               <thead>
@@ -431,7 +436,12 @@ function LedgerDrawer({ row, onClose }: { row: Row; onClose: () => void }) {
       {error ? <ErrorBox error={error} onRetry={() => void reload()} /> : null}
       {!data && loading ? <Skeleton rows={8} /> : null}
       {data ? (
-        <div className="table-wrap">
+        <div
+          className="table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Table, scrolls sideways on narrow screens"
+        >
           <table className="t">
             <thead>
               <tr>

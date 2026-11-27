@@ -67,7 +67,12 @@ export function CustomersPage() {
             Customers are created automatically when you take an order with a new phone number.
           </Empty>
         ) : (
-          <div className="table-wrap">
+          <div
+            className="table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Table, scrolls sideways on narrow screens"
+          >
             <table className="t">
               <caption className="sr-only">Customers by lifetime value</caption>
               <thead>
@@ -163,7 +168,12 @@ function CustomerDrawer({ id, onClose }: { id: number; onClose: () => void }) {
               ) : null}
             </div>
           </div>
-          <div className="table-wrap">
+          <div
+            className="table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Table, scrolls sideways on narrow screens"
+          >
             <table className="t">
               <thead>
                 <tr>

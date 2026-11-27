@@ -182,7 +182,12 @@ export function ReportsPage() {
           Recent closes
         </h2>
         {history.data ? (
-          <div className="table-wrap">
+          <div
+            className="table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Table, scrolls sideways on narrow screens"
+          >
             <table className="t">
               <thead>
                 <tr>

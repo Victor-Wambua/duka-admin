@@ -60,77 +60,85 @@ export function SalesChart({ data, today }: { data: DayPoint[]; today: string })
           </text>
         </g>
       ))}
-      {data.map((d, i) => {
-        const x = pad.l + i * slot + (slot - barW) / 2;
-        const h = Math.max(d.salesKes > 0 ? 2 : 0, innerH - (y(d.salesKes) - pad.t));
-        const isToday = d.day === today;
-        const on = active === i;
-        return (
-          <g
-            key={d.day}
-            tabIndex={0}
-            role="listitem"
-            aria-label={`${formatDay(d.day)}: ${formatKes(d.salesKes)} from ${d.orders} orders`}
-            onMouseEnter={() => setActive(i)}
-            onMouseLeave={() => setActive(null)}
-            onFocus={() => setActive(i)}
-            onBlur={() => setActive(null)}
-            style={{ outline: 'none' }}
-          >
-            <rect x={pad.l + i * slot} y={pad.t} width={slot} height={innerH} fill="transparent" />
-            <rect
-              x={x}
-              y={pad.t + innerH - h}
-              width={barW}
-              height={h}
-              rx={3}
-              fill={isToday ? 'var(--amber)' : 'var(--chart-bar, #2b4a86)'}
-              opacity={active !== null && !on ? 0.55 : 1}
-            />
-            {on ? (
-              <g>
-                <rect
-                  x={Math.min(Math.max(x + barW / 2 - 62, 2), W - 126)}
-                  y={Math.max(pad.t + innerH - h - 46, 0)}
-                  width={124}
-                  height={38}
-                  rx={6}
-                  fill="var(--navy)"
-                />
-                <text
-                  x={Math.min(Math.max(x + barW / 2, 64), W - 64)}
-                  y={Math.max(pad.t + innerH - h - 46, 0) + 16}
-                  textAnchor="middle"
-                  fontSize="11"
-                  fill="#fff"
-                  fontWeight="700"
-                >
-                  {formatKes(d.salesKes)}
-                </text>
-                <text
-                  x={Math.min(Math.max(x + barW / 2, 64), W - 64)}
-                  y={Math.max(pad.t + innerH - h - 46, 0) + 30}
-                  textAnchor="middle"
-                  fontSize="10.5"
-                  fill="#c9d1ea"
-                >
-                  {formatNumber(d.orders)} orders
-                </text>
-              </g>
-            ) : null}
-            <text
-              x={x + barW / 2}
-              y={H - 8}
-              textAnchor="middle"
-              fontSize="10.5"
-              fill={isToday ? 'var(--text)' : 'var(--text-3)'}
-              fontWeight={isToday ? 700 : 400}
+      <g role="list">
+        {data.map((d, i) => {
+          const x = pad.l + i * slot + (slot - barW) / 2;
+          const h = Math.max(d.salesKes > 0 ? 2 : 0, innerH - (y(d.salesKes) - pad.t));
+          const isToday = d.day === today;
+          const on = active === i;
+          return (
+            <g
+              key={d.day}
+              tabIndex={0}
+              role="listitem"
+              aria-label={`${formatDay(d.day)}: ${formatKes(d.salesKes)} from ${d.orders} orders`}
+              onMouseEnter={() => setActive(i)}
+              onMouseLeave={() => setActive(null)}
+              onFocus={() => setActive(i)}
+              onBlur={() => setActive(null)}
+              style={{ outline: 'none' }}
             >
-              {d.day.slice(8)}
-            </text>
-          </g>
-        );
-      })}
+              <rect
+                x={pad.l + i * slot}
+                y={pad.t}
+                width={slot}
+                height={innerH}
+                fill="transparent"
+              />
+              <rect
+                x={x}
+                y={pad.t + innerH - h}
+                width={barW}
+                height={h}
+                rx={3}
+                fill={isToday ? 'var(--amber)' : 'var(--chart-bar, #2b4a86)'}
+                opacity={active !== null && !on ? 0.55 : 1}
+              />
+              {on ? (
+                <g>
+                  <rect
+                    x={Math.min(Math.max(x + barW / 2 - 62, 2), W - 126)}
+                    y={Math.max(pad.t + innerH - h - 46, 0)}
+                    width={124}
+                    height={38}
+                    rx={6}
+                    fill="var(--navy)"
+                  />
+                  <text
+                    x={Math.min(Math.max(x + barW / 2, 64), W - 64)}
+                    y={Math.max(pad.t + innerH - h - 46, 0) + 16}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fill="#fff"
+                    fontWeight="700"
+                  >
+                    {formatKes(d.salesKes)}
+                  </text>
+                  <text
+                    x={Math.min(Math.max(x + barW / 2, 64), W - 64)}
+                    y={Math.max(pad.t + innerH - h - 46, 0) + 30}
+                    textAnchor="middle"
+                    fontSize="10.5"
+                    fill="#c9d1ea"
+                  >
+                    {formatNumber(d.orders)} orders
+                  </text>
+                </g>
+              ) : null}
+              <text
+                x={x + barW / 2}
+                y={H - 8}
+                textAnchor="middle"
+                fontSize="10.5"
+                fill={isToday ? 'var(--text)' : 'var(--text-3)'}
+                fontWeight={isToday ? 700 : 400}
+              >
+                {d.day.slice(8)}
+              </text>
+            </g>
+          );
+        })}
+      </g>
     </svg>
   );
 }

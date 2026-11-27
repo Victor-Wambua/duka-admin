@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Permission } from '@shared/permissions.js';
 import { useAuth } from './auth';
 import { navigate, useRoute } from './lib/router';
@@ -91,7 +92,8 @@ function useShortcuts(items: NavItem[], onHelp: () => void, canCreate: boolean) 
   }, [items, onHelp, canCreate]);
 }
 
-export function App() {
+/** `banner` is optional chrome rendered right after the skip link (the static demo uses it for its notice). */
+export function App({ banner }: { banner?: ReactNode } = {}) {
   const { user, ready, can, logout } = useAuth();
   const route = useRoute();
   const [help, setHelp] = useState(false);
@@ -102,8 +104,29 @@ export function App() {
     if (user?.role === 'packer' && route.parts[0] !== 'packing') navigate('/packing');
   }, [user, route.parts]);
 
-  if (!ready) return <div className="login" role="status" aria-label="Loading" />;
-  if (!user) return <Login />;
+  const section0 = route.parts[0] ?? '';
+  const viewLabel = !user
+    ? 'Sign in'
+    : (items.find((i) => i.to === `/${section0}` || (section0 === '' && i.to === '/'))?.label ??
+      'Not found');
+  useEffect(() => {
+    document.title = `${viewLabel} · Duka Admin`;
+  }, [viewLabel]);
+
+  if (!ready)
+    return (
+      <>
+        {banner}
+        <div className="login" role="status" aria-label="Loading" />
+      </>
+    );
+  if (!user)
+    return (
+      <>
+        {banner}
+        <Login />
+      </>
+    );
 
   const section = route.parts[0] ?? '';
   const current =
@@ -146,6 +169,7 @@ export function App() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
+      {banner}
       <div className="shell">
         <aside className="sidebar">
           <div className="brand">
@@ -183,6 +207,14 @@ export function App() {
           </div>
         </aside>
         <main className="main" id="main" tabIndex={-1}>
+          <div className="mobile-account">
+            <span>
+              {user.name} <span className="role">{user.role}</span>
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => void logout()}>
+              Sign out
+            </button>
+          </div>
           {page}
         </main>
       </div>

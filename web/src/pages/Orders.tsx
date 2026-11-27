@@ -224,7 +224,12 @@ export function OrdersPage({ route }: { route: Route }) {
               </Empty>
             ) : (
               <>
-                <div className="table-wrap">
+                <div
+                  className="table-wrap"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table, scrolls sideways on narrow screens"
+                >
                   <table className="t">
                     <caption className="sr-only">Orders, newest first</caption>
                     <thead>
