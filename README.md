@@ -7,9 +7,9 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Node](https://img.shields.io/badge/Node-22%20%7C%2024-339933)
 
-**Live demo: <https://victor-wambua.github.io/duka-admin/>** (runs in your browser on invented data). Companion demo, the customer-facing shop: <https://victor-wambua.github.io/duka-storefront/>.
+**Live demo: <https://victor-wambua.github.io/duka-admin/>** (the shop runs in your browser on invented data; M-Pesa requests go to a live gateway running a mock Daraja). Companion demo, the customer-facing shop: <https://victor-wambua.github.io/duka-storefront/>.
 
-> **Status: portfolio build.** It runs locally on synthetic sample data. There is no live M-Pesa connection; payments come in as pasted text or CSV in a [documented, synthetic format](docs/MPESA-FORMAT.md).
+> **Status: portfolio build.** It runs on synthetic sample data. Payments come in three ways: pasted text or CSV in a [documented, synthetic format](docs/MPESA-FORMAT.md), typed in by hand, or through the [payments gateway](#live-gateway). The gateway is wired to a **mock Daraja**: no real money moves and no Safaricom prompt is sent.
 
 ![Today dashboard](docs/screenshots/dashboard.png)
 
@@ -21,9 +21,33 @@ The [live demo](https://victor-wambua.github.io/duka-admin/) is static: GitHub P
 - **Real:** state machine, append-only stock ledger and triggers, M-Pesa parser and matching, end-of-day maths, role checks, CSRF token, login throttling, scrypt (N=16384) and SHA-256 session hashing.
 - **Simulated:** no HTTP or TLS, a small cookie jar in the page, the database file kept in your browser's IndexedDB. You control the page, so sign-in and roles protect nothing in the demo.
 - **Parity:** `npm run test:api:sqljs` runs the whole API suite against the sql.js adapter. `npm run test:demo` covers the crypto stand-ins, the cookie jar and the in-page API; `npm run test:e2e:demo` drives the built demo in a browser, including offline reload.
-- Everything is invented, kept in your browser, and works offline after one visit. `npm run dev:demo` runs it locally; the code is in [`demo/`](demo/).
+- **The one thing that leaves the page** is the gateway traffic described under [Live gateway](#live-gateway). Everything else is invented, kept in your browser, and works offline after one visit (the gateway features then say they cannot connect). `npm run dev:demo` runs it locally; the code is in [`demo/`](demo/).
 
 ![How this demo works](docs/screenshots/demo-guide.png)
+
+## Live gateway
+
+The demo is connected to the live [mpesa-gateway](https://github.com/Victor-Wambua/mpesa-gateway) in three places. The gateway is in **mock Daraja** mode: its API, idempotency keys, payment states, double-entry ledger and reconciliation are real and deployed; Safaricom's side (the prompt, the customer, the money) is simulated, so nothing reaches a phone and no real money moves. A live Safaricom sandbox will sit behind the same API later; this app is built against the API, not the mock.
+
+- **Request M-Pesa payment** (order screen, when there is a balance). The phone is prefilled from the order and the amount defaults to the balance. It creates a gateway payment whose `reference` is the order number and sends an `Idempotency-Key`, so a retry cannot ask twice. The order shows the live status: pending, succeeded with the receipt, failed with the reason, cancelled, timed out, or needs review. When it succeeds, the payment is recorded through `confirmPayment`, the same function behind the Payments inbox, so balance, order status, audit trail and takings change as for any other confirmed payment. Recording is idempotent by the gateway payment id (a unique column), so a reload, a double click or two pollers cannot record it twice. In the demo only, a "mock scenario" choice (customer pays, wrong PIN, cancels, pays too late and so on) shows every outcome.
+- **Gateway feed** (Payments, Gateway tab). The page polls `GET /v1/feed` with a cursor, backs off while quiet or offline and pauses while the tab is hidden. A gateway payment matches an order only by **exact reference** (`D-0123` names order 123): it is shown as "Exact reference match, high confidence" and recorded with one click. A reference that names no order in this shop (for example a payment from the separate storefront demo) is shown as unmatched, "No order with this reference in this shop", with Dismiss. `needs_review` and late-success payments go in a "Needs a person" list with plain-language next steps and are never recorded automatically. The same M-Pesa receipt pasted from an SMS joins the existing row instead of creating a second.
+- **Day close** (Reports). Adds the gateway's own reconciliation for that Nairobi day (`GET /v1/reconciliation`): counts and totals by status, whether its ledger balances, and its exceptions. Closing with unresolved gateway exceptions needs an explicit acknowledgement, like unmatched payments do.
+
+![Request a payment from an order](docs/screenshots/gateway-order-request.png)
+
+![Gateway feed with an exception, a match and an unmatched payment](docs/screenshots/gateway-feed.png)
+
+![Day close with the gateway reconciliation](docs/screenshots/gateway-day-close.png)
+
+**How it is wired.** Browsers call this app's own `/api/gateway/*` routes; the app's server code talks to the gateway through one small module, `server/gateway/client.ts` (an interface, an HTTP client, and `stub.ts` for tests). In the static demo "the server" runs in your browser, so that module calls the gateway from the page. A deployment with a real server (`GATEWAY_URL`, `GATEWAY_KEY`) keeps the key on the server. The server asks the gateway for a payment itself before recording it, so the amount, receipt and reference never come from the browser.
+
+**What to know about the demo setup**
+
+- The key in the static page is the gateway's **publishable** demo key. It is public by design: it can create payments up to KES 1,000 and read them back with phone numbers masked, for a sandbox merchant. A static browser app cannot keep a secret; a production back office would hold a secret key on its server. It lives in `demo/src/gatewayConfig.ts` (override with `VITE_GATEWAY_URL` and `VITE_GATEWAY_KEY`, or `VITE_GATEWAY_URL=off`).
+- What leaves the page: each request's amount, the order number as reference, and the phone number you type (use a made-up one), plus reads of the feed and reconciliation. The page's Content-Security-Policy allows that one origin and no other.
+- The demo merchant is **shared by every visitor** of the demos, so the feed and the day totals include other people's test payments. Only a payment whose reference is an order number in this shop can be applied.
+- The gateway limits requests (20 a minute per address, 5 per phone per 10 minutes); the app shows its message and Retry-After.
+- Tests never call the live gateway: the server tests use the stub and the Playwright demo tests stub the network with `page.route`.
 
 ## The problem
 
@@ -36,7 +60,7 @@ Duka Admin ties the three together: an order, the money that paid for it, and th
 - **Today dashboard.** Takings by M-Pesa and cash, orders by status, low-stock alerts, best sellers, a 14-day sales chart and an hour-of-day heat strip. Charts are hand-written SVG, no chart library.
 - **Orders.** A kanban board and a table. Create walk-in or WhatsApp orders, see a timeline of who changed what, and move cards by drag or keyboard (`Shift` + arrow keys). Moves are optimistic and roll back if the server says no.
 - **Inventory.** Products and variants with on-hand quantity derived from an **append-only stock ledger**. Receive stock, adjust with a mandatory reason, do a stock-take, and read the ledger per product.
-- **Payments inbox.** Paste M-Pesa SMS text or import a CSV. Each payment is matched to open orders by reference, phone and amount, with a confidence badge and the reasons. One click confirms; **nothing is applied automatically**. Partial, overpaid, ambiguous, unmatched and double payments each get their own handling.
+- **Payments inbox.** Paste M-Pesa SMS text or import a CSV, or take payments from the [live gateway](#live-gateway). Each payment is matched to open orders by reference, phone and amount, with a confidence badge and the reasons. One click confirms; **nothing is applied automatically**. Partial, overpaid, ambiguous, unmatched and double payments each get their own handling.
 - **Customers.** History, lifetime value and outstanding balance.
 - **Reports.** End-of-day close (expected versus counted cash and M-Pesa, variance, a required note), close history, and CSV exports of orders, payments, the stock ledger and daily sales.
 - **Roles.** Owner, cashier and packer, enforced on the server. A packer sees only a phone-friendly packing queue with no prices or payments.
@@ -114,11 +138,13 @@ npm run check       # lint + typecheck + tests
 
 Last run on my machine (Node 26 locally; CI runs Node 22 and 24):
 
-| Suite                                                                   | Count                | Covers                                                                                                                                                           |
-| ----------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API (`node:test`, in-memory DB, run on node:sqlite and again on sql.js) | **161 passing** each | Order state machine and invalid moves, ledger invariants (random 400-step run), payment matching, parser, a 98-case role matrix, auth and CSRF, end-of-day maths |
-| Web (Vitest + Testing Library)                                          | **34 passing**       | Kanban keyboard moves, payment card rules, charts, formatting                                                                                                    |
-| End-to-end (Playwright)                                                 | **2 passing**        | Login → create order → confirm payment from the inbox → mark packed → dashboard takings; packer cannot reach money screens                                       |
+| Suite                                                                  | Count                                                   | Covers                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API (`node:sqlite`, then again on sql.js)                              | **200 passing** each (161 before the gateway, 39 added) | Order state machine and invalid moves, ledger invariants (random 400-step run), payment matching, parser, a 98-case role matrix, auth and CSRF, end-of-day maths; gateway: the feed matcher, recording idempotent by gateway id (sequential and overlapping calls), exceptions never recorded, reconciliation, the HTTP client against a fake `fetch`, the schema upgrade |
+| Demo helpers (`node:test`)                                             | **13 passing**                                          | Crypto stand-ins, cookie jar, in-page API                                                                                                                                                                                                                                                                                                                                 |
+| Web (Vitest + Testing Library)                                         | **41 passing**                                          | Kanban keyboard moves, payment card rules, charts, formatting; feed poller backoff, pause when hidden, cursor handling; request status wording                                                                                                                                                                                                                            |
+| End-to-end (Playwright)                                                | **2 passing**                                           | Login → create order → confirm payment from the inbox → mark packed → dashboard takings; packer cannot reach money screens                                                                                                                                                                                                                                                |
+| End-to-end, built demo (Playwright, gateway stubbed with `page.route`) | **11 passing**                                          | Offline reload, reset; request a payment that succeeds, fails, or needs review; feed match by exact reference, unmatched reference with Dismiss; reconciliation on the day close with the unresolved-exception warning; gateway down                                                                                                                                      |
 
 Tests are offline and deterministic: an injected clock, an in-memory database and no network.
 
@@ -135,7 +161,8 @@ server/           Hono app, domain logic, SQLite schema, seed, API tests
   auth/           scrypt, sessions, CSRF
   seed/           deterministic synthetic demo shop
 shared/           permissions, order state machine, DTOs, close arithmetic (used by both sides)
-demo/             Static in-browser demo: sql.js adapter wiring, in-page API, notice bar, tests
+  gateway/        the one module that talks to the payments gateway (client) and its test stub
+demo/             Static in-browser demo: sql.js adapter wiring, in-page API, notice bar, gateway config, tests
 web/              React app, hand-written CSS with design tokens, SVG charts, unit tests
 e2e/              Playwright flow
 docs/             CASE-STUDY.md, MPESA-FORMAT.md, screenshots
@@ -145,15 +172,16 @@ docs/             CASE-STUDY.md, MPESA-FORMAT.md, screenshots
 
 Set in the environment or in a `.env` file (see `.env.example`).
 
-| Variable            | Default              | Meaning                                                           |
-| ------------------- | -------------------- | ----------------------------------------------------------------- |
-| `PORT` / `HOST`     | `4220` / `127.0.0.1` | Where the server listens                                          |
-| `DB_PATH`           | `./data/duka.db`     | SQLite file (`:memory:` for a throwaway database)                 |
-| `COOKIE_SECURE`     | `false`              | Set `true` behind HTTPS so the session cookie is `Secure`         |
-| `DEMO_MODE`         | `true`               | Shows demo-account buttons. **Set to `false` for anything real.** |
-| `SEED_PASSWORD`     | `duka-demo`          | Password for the seeded demo staff                                |
-| `DEFAULT_FLOAT_KES` | `5000`               | Suggested opening cash float on the close form                    |
-| `TZ_OFFSET_MINUTES` | `180`                | Fixed offset that defines "today" (Nairobi, no daylight saving)   |
+| Variable                      | Default              | Meaning                                                                                                                                          |
+| ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT` / `HOST`               | `4220` / `127.0.0.1` | Where the server listens                                                                                                                         |
+| `DB_PATH`                     | `./data/duka.db`     | SQLite file (`:memory:` for a throwaway database)                                                                                                |
+| `COOKIE_SECURE`               | `false`              | Set `true` behind HTTPS so the session cookie is `Secure`                                                                                        |
+| `DEMO_MODE`                   | `true`               | Shows demo-account buttons. **Set to `false` for anything real.**                                                                                |
+| `SEED_PASSWORD`               | `duka-demo`          | Password for the seeded demo staff                                                                                                               |
+| `DEFAULT_FLOAT_KES`           | `5000`               | Suggested opening cash float on the close form                                                                                                   |
+| `TZ_OFFSET_MINUTES`           | `180`                | Fixed offset that defines "today" (Nairobi, no daylight saving)                                                                                  |
+| `GATEWAY_URL` / `GATEWAY_KEY` | unset                | The payments gateway and its API key. Both unset turns the gateway features off. Keep the key in the server's environment, never in the web app. |
 
 ## Status and roadmap
 
@@ -161,12 +189,13 @@ Working today: everything listed under "What it does", on synthetic data, with C
 
 Known limitations, stated plainly:
 
-- **No M-Pesa integration.** The SMS and CSV formats are synthetic and unverified against real messages.
+- **The gateway is a mock.** Its Daraja side is simulated, so nothing here has been verified against Safaricom's sandbox or production. The SMS and CSV formats are synthetic and unverified against real messages.
+- In the static demo the gateway key is publishable and the demo merchant is shared, so the feed includes other visitors' test payments. The app has no per-shop references to separate them.
 - Orders must be **paid before packing**; cash on delivery is not modelled yet.
 - Single shop, single currency, SQLite, one process. Not load-tested. Staff accounts are seeded; there is no screen to manage them or change a password.
 - Stock is reserved at order creation, so an unpaid order holds stock until it is cancelled.
 
-Next steps: a signed M-Pesa callback endpoint feeding the same inbox, cash-on-delivery terms, daily stock snapshots, staff management, and an offline-tolerant packing screen.
+Next steps: the gateway's signed webhooks instead of polling (for a real server), a live sandbox behind the same API, cash-on-delivery terms, daily stock snapshots, staff management, and an offline-tolerant packing screen.
 
 ## Author
 
