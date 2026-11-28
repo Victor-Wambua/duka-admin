@@ -11,6 +11,8 @@ export interface Config {
   defaultFloatKes: number;
   tzOffsetMinutes: number;
   webDir: string | null;
+  /** The payments gateway this shop talks to. Null means the feature is off. */
+  gateway: { baseUrl: string; key: string } | null;
 }
 
 function int(value: string | undefined, fallback: number): number {
@@ -30,5 +32,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     defaultFloatKes: int(env.DEFAULT_FLOAT_KES, 5000),
     tzOffsetMinutes: int(env.TZ_OFFSET_MINUTES, 180),
     webDir: env.WEB_DIR ?? null,
+    gateway:
+      env.GATEWAY_URL && env.GATEWAY_KEY
+        ? { baseUrl: env.GATEWAY_URL, key: env.GATEWAY_KEY }
+        : null,
   };
 }

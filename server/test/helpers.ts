@@ -5,6 +5,7 @@ import { openDb } from '../db/connection.js';
 import type { Db } from '../db/connection.js';
 import { openSqlJsDb } from '../db/sqljs.js';
 import { run } from '../db/connection.js';
+import type { Gateway } from '../gateway/client.js';
 import type { Role } from '../../shared/constants.js';
 import type { Ctx } from '../domain/context.js';
 import { receiveStock, createProduct } from '../domain/stock.js';
@@ -56,11 +57,13 @@ export interface TestEnv {
   variants: Record<string, number>;
 }
 
-export async function makeEnv(): Promise<TestEnv> {
+export async function makeEnv(
+  opts: { gateway?: Gateway | null; demoMode?: boolean } = {},
+): Promise<TestEnv> {
   const db = openTestDb();
   const clock = { t: T0 };
-  const config = loadConfig({ DEMO_MODE: 'false' });
-  const app = createApp({ db, config, now: () => clock.t });
+  const config = loadConfig({ DEMO_MODE: opts.demoMode ? 'true' : 'false' });
+  const app = createApp({ db, config, now: () => clock.t, gateway: opts.gateway ?? null });
   const staffId = {} as Record<Role, number>;
   for (const [role, name] of [
     ['owner', 'Olivia Owner'],

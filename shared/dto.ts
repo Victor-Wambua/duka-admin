@@ -132,7 +132,9 @@ export interface MatchDto {
 export interface PaymentDto {
   id: number;
   method: PaymentMethod;
-  source: 'sms' | 'csv' | 'manual';
+  source: 'sms' | 'csv' | 'manual' | 'gateway';
+  /** The gateway's payment id, when the payment came through the payments gateway. */
+  gatewayId: string | null;
   txCode: string | null;
   amountKes: number;
   payerPhone: string | null;

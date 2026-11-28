@@ -122,8 +122,11 @@ CREATE TABLE payments (
   created_by INTEGER REFERENCES staff(id),
   created_at INTEGER NOT NULL,
   resolved_by INTEGER REFERENCES staff(id),
-  resolved_at INTEGER
+  resolved_at INTEGER,
+  -- Set when the payment came from the payments gateway. One row per gateway payment, ever.
+  gateway_id TEXT
 );
+CREATE UNIQUE INDEX idx_payments_gateway ON payments(gateway_id) WHERE gateway_id IS NOT NULL;
 CREATE INDEX idx_payments_status ON payments(status, received_at);
 CREATE INDEX idx_payments_received ON payments(received_at);
 
@@ -146,6 +149,23 @@ CREATE TRIGGER alloc_no_update BEFORE UPDATE ON payment_allocations
   BEGIN SELECT RAISE(ABORT, 'payment_allocations is append-only'); END;
 CREATE TRIGGER alloc_no_delete BEFORE DELETE ON payment_allocations
   BEGIN SELECT RAISE(ABORT, 'payment_allocations is append-only'); END;
+
+-- Payments this shop asked the gateway for. Append-only; the live status is read from the gateway.
+CREATE TABLE gateway_requests (
+  gateway_id TEXT PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  idempotency_key TEXT NOT NULL UNIQUE,
+  amount_kes INTEGER NOT NULL CHECK (amount_kes > 0),
+  phone_masked TEXT,
+  scenario TEXT,
+  staff_id INTEGER REFERENCES staff(id),
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_gateway_requests_order ON gateway_requests(order_id, created_at);
+CREATE TRIGGER gateway_requests_no_update BEFORE UPDATE ON gateway_requests
+  BEGIN SELECT RAISE(ABORT, 'gateway_requests is append-only'); END;
+CREATE TRIGGER gateway_requests_no_delete BEFORE DELETE ON gateway_requests
+  BEGIN SELECT RAISE(ABORT, 'gateway_requests is append-only'); END;
 
 CREATE TABLE audit_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -183,14 +203,36 @@ CREATE TRIGGER close_no_delete BEFORE DELETE ON day_closes
   BEGIN SELECT RAISE(ABORT, 'day_closes is append-only'); END;
 `;
 
-export const SCHEMA_VERSION = 1;
+/** Version 2 added the payments gateway: a column and a table, both additive. */
+const UPGRADE_1_TO_2 = `
+ALTER TABLE payments ADD COLUMN gateway_id TEXT;
+CREATE UNIQUE INDEX idx_payments_gateway ON payments(gateway_id) WHERE gateway_id IS NOT NULL;
+CREATE TABLE gateway_requests (
+  gateway_id TEXT PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  idempotency_key TEXT NOT NULL UNIQUE,
+  amount_kes INTEGER NOT NULL CHECK (amount_kes > 0),
+  phone_masked TEXT,
+  scenario TEXT,
+  staff_id INTEGER REFERENCES staff(id),
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_gateway_requests_order ON gateway_requests(order_id, created_at);
+CREATE TRIGGER gateway_requests_no_update BEFORE UPDATE ON gateway_requests
+  BEGIN SELECT RAISE(ABORT, 'gateway_requests is append-only'); END;
+CREATE TRIGGER gateway_requests_no_delete BEFORE DELETE ON gateway_requests
+  BEGIN SELECT RAISE(ABORT, 'gateway_requests is append-only'); END;
+`;
+
+export const SCHEMA_VERSION = 2;
 
 export function migrate(db: Db): void {
   const row = db.prepare('PRAGMA user_version').get() as { user_version: number };
   if (row.user_version >= SCHEMA_VERSION) return;
   db.exec('BEGIN');
   try {
-    db.exec(SCHEMA);
+    if (row.user_version === 0) db.exec(SCHEMA);
+    else if (row.user_version === 1) db.exec(UPGRADE_1_TO_2);
     db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     db.exec('COMMIT');
   } catch (err) {

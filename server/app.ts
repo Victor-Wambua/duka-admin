@@ -15,7 +15,9 @@ import { customerRoutes } from './routes/customers.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { inventoryRoutes } from './routes/inventory.js';
 import { orderRoutes, packingRoutes } from './routes/orders.js';
+import { gatewayRoutes } from './routes/gateway.js';
 import { paymentRoutes } from './routes/payments.js';
+import type { Gateway } from './gateway/client.js';
 import { reportRoutes } from './routes/reports.js';
 import { can } from '../shared/permissions.js';
 import type { Permission } from '../shared/permissions.js';
@@ -24,6 +26,8 @@ export interface AppDeps {
   db: Db;
   config: Config;
   now?: () => number;
+  /** The payments gateway client; omit it and the gateway features are off. */
+  gateway?: Gateway | null;
 }
 
 export type AppEnv = {
@@ -35,6 +39,7 @@ export interface AppServices {
   db: Db;
   config: Config;
   now: () => number;
+  gateway: Gateway | null;
   clientIp: (c: Context) => string;
 }
 
@@ -64,12 +69,13 @@ const MIME: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-export function createApp({ db, config, now = Date.now }: AppDeps) {
+export function createApp({ db, config, now = Date.now, gateway = null }: AppDeps) {
   const app = new Hono<AppEnv>();
   const svc: AppServices = {
     db,
     config,
     now,
+    gateway,
     clientIp: (c) => {
       try {
         return getConnInfo(c).remote.address ?? 'local';
@@ -134,6 +140,7 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
   app.route('/api/orders', orderRoutes());
   app.route('/api/packing', packingRoutes());
   app.route('/api', inventoryRoutes());
+  app.route('/api/gateway', gatewayRoutes(svc));
   app.route('/api/payments', paymentRoutes(svc));
   app.route('/api/customers', customerRoutes());
   app.route('/api/reports', reportRoutes(svc));

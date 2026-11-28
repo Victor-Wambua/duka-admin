@@ -36,6 +36,7 @@ interface PaymentRow {
   refunded_kes: number;
   resolved_by_name: string | null;
   resolved_at: number | null;
+  gateway_id: string | null;
 }
 
 const PAYMENT_SELECT = `
@@ -52,7 +53,8 @@ function toDto(r: PaymentRow): PaymentDto {
   return {
     id: r.id,
     method: r.method,
-    source: r.source,
+    source: r.gateway_id ? 'gateway' : r.source,
+    gatewayId: r.gateway_id,
     txCode: r.tx_code,
     amountKes: r.amount_kes,
     payerPhone: r.payer_phone,
