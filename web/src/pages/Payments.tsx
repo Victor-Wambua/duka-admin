@@ -8,10 +8,12 @@ import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { PaymentCard } from '../ui/PaymentCard';
+import { useGatewayFeed, useGatewayStatus } from '../lib/gateway';
+import { GatewayTab, needsAttention } from './GatewayTab';
 import { Empty, ErrorBox, Skeleton } from '../ui/States';
 import { useToast } from '../ui/Toast';
 
-type Tab = 'inbox' | 'excess' | 'history';
+type Tab = 'inbox' | 'excess' | 'history' | 'gateway';
 type Filter = 'all' | 'ready' | 'partial' | 'overpay' | 'ambiguous' | 'unmatched' | 'duplicate';
 
 const FILTERS: { key: Filter; label: string }[] = [
@@ -60,8 +62,10 @@ export function PaymentsPage() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('inbox');
   const [filter, setFilter] = useState<Filter>('all');
+  const gateway = useGatewayStatus();
+  const feed = useGatewayFeed(!!gateway?.configured);
   const list = useResource<{ payments: PaymentDto[] }>(
-    `/payments?bucket=${tab}`,
+    tab === 'gateway' ? null : `/payments?bucket=${tab}`,
     tab === 'inbox' ? 30_000 : 0,
   );
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -142,6 +146,7 @@ export function PaymentsPage() {
             ['inbox', 'Inbox'],
             ['excess', 'Excess to settle'],
             ['history', 'History'],
+            ...(gateway?.configured ? [['gateway', 'Gateway']] : []),
           ] as [Tab, string][]
         ).map(([k, label]) => (
           <button
@@ -153,6 +158,9 @@ export function PaymentsPage() {
           >
             {label}
             {k === 'inbox' && tab === 'inbox' && list.data ? ` (${payments.length})` : ''}
+            {k === 'gateway' && needsAttention(feed.items) > 0
+              ? ` (${needsAttention(feed.items)})`
+              : ''}
           </button>
         ))}
       </div>
@@ -179,10 +187,14 @@ export function PaymentsPage() {
         </div>
       ) : null}
 
+      {tab === 'gateway' && gateway?.configured ? (
+        <GatewayTab feed={feed} status={gateway} onChanged={() => void list.reload()} />
+      ) : null}
+
       {list.error && !list.data ? (
         <ErrorBox error={list.error} onRetry={() => void list.reload()} />
       ) : null}
-      {!list.data && !list.error ? <Skeleton rows={4} height={120} /> : null}
+      {tab !== 'gateway' && !list.data && !list.error ? <Skeleton rows={4} height={120} /> : null}
 
       {list.data && tab === 'inbox' ? (
         shown.length === 0 ? (
@@ -279,7 +291,7 @@ export function PaymentsPage() {
                 <tr key={p.id}>
                   <td className="muted">{formatDateTime(p.receivedAt)}</td>
                   <td className="mono">{p.method === 'cash' ? 'Cash' : p.txCode}</td>
-                  <td>{p.payerName ?? ''}</td>
+                  <td>{p.payerName ?? (p.source === 'gateway' ? 'Gateway' : '')}</td>
                   <td>
                     <span
                       className={`badge ${p.status === 'confirmed' ? 'paid' : p.status === 'pending' ? 'packed' : 'completed'}`}
@@ -349,7 +361,7 @@ export function PaymentsPage() {
   );
 }
 
-function ReasonDialog({
+export function ReasonDialog({
   title,
   help,
   chips,

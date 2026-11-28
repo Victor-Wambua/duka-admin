@@ -126,6 +126,7 @@ const payment = (over: Partial<PaymentDto> = {}): PaymentDto => ({
   id: 5,
   method: 'mpesa',
   source: 'sms',
+  gatewayId: null,
   txCode: 'SHK3A9X2PQ',
   amountKes: 1500,
   payerPhone: '254700000001',

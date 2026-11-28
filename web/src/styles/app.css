@@ -1637,3 +1637,99 @@ li a {
   white-space: normal;
   text-align: center;
 }
+
+/* ---------- Payments gateway ---------- */
+.gw-note {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-4);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  line-height: 1.5;
+  margin-bottom: var(--s-3);
+}
+.gw-note strong {
+  color: var(--text);
+}
+.gw-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  align-items: center;
+  margin-bottom: var(--s-4);
+}
+.gw-sec {
+  margin-bottom: var(--s-5);
+}
+.gw-sec > h2 {
+  font-size: var(--fs-lg);
+  margin-bottom: var(--s-2);
+}
+.gw-sec > p {
+  margin-bottom: var(--s-3);
+}
+.gw-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-md);
+}
+.reasons {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.gw-more {
+  margin-top: var(--s-4);
+}
+.gw-more summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.od-gw {
+  display: grid;
+  gap: var(--s-3);
+}
+.od-gw h3 {
+  font-size: var(--fs-md);
+}
+.gw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.gw-req {
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--r-md);
+  padding: var(--s-3);
+  display: grid;
+  gap: var(--s-2);
+  background: var(--surface);
+}
+.gw-req.ok {
+  border-left-color: var(--ok);
+}
+.gw-req.bad {
+  border-left-color: var(--bad);
+}
+.gw-req.warn {
+  border-left-color: var(--warn);
+}
+.gw-req.info {
+  border-left-color: var(--info);
+}
+.gw-req p {
+  margin: 0;
+}
+.gw-req .btn {
+  justify-self: start;
+}

@@ -33,10 +33,29 @@ function offlineWorker(): Plugin {
   };
 }
 
+/** The page may talk to its own origin and, for the payments gateway, to that one origin and no other. */
+function gatewayCsp(): Plugin {
+  return {
+    name: 'duka-demo-gateway-csp',
+    transformIndexHtml(html) {
+      const url =
+        process.env.VITE_GATEWAY_URL ?? 'https://mpesa-gateway.victorwambua004.workers.dev';
+      const origin = (() => {
+        try {
+          return url === 'off' ? '' : new URL(url).origin;
+        } catch {
+          return '';
+        }
+      })();
+      return html.replace("connect-src 'self'", `connect-src 'self'${origin ? ` ${origin}` : ''}`);
+    },
+  };
+}
+
 export default defineConfig({
   root: here,
   base: './',
-  plugins: [react(), offlineWorker()],
+  plugins: [react(), offlineWorker(), gatewayCsp()],
   resolve: {
     alias: [
       { find: '@shared', replacement: path.resolve(root, 'shared') },

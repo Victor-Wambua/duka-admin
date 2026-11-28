@@ -8,11 +8,13 @@ import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 import { createApp } from '../../server/app.js';
 import { loadConfig } from '../../server/config.js';
 import { openSqlJsDb } from '../../server/db/sqljs.js';
+import { createHttpGateway } from '../../server/gateway/client.js';
 import type { SqlJsDb } from '../../server/db/sqljs.js';
 import { SCHEMA_VERSION } from '../../server/db/schema.js';
 import { dayKey } from '../../server/lib/time.js';
 import { seedDemo } from '../../server/seed/seed.js';
 import { CookieJar } from './cookies.js';
+import { GATEWAY_ENABLED, GATEWAY_KEY, GATEWAY_URL } from './gatewayConfig.js';
 import { buildSamples } from './samples.js';
 import type { Sample } from './samples.js';
 import { clearSnapshot, loadSnapshot, saveSnapshot } from './storage.js';
@@ -73,7 +75,11 @@ export async function startDemo(): Promise<Demo> {
   }
 
   const config = loadConfig({ DEMO_MODE: 'true', SEED_PASSWORD: DEMO_PASSWORD });
-  const app = createApp({ db, config });
+  // The gateway client uses the page's fetch, which the transport below leaves alone for other origins.
+  const gateway = GATEWAY_ENABLED
+    ? createHttpGateway({ baseUrl: GATEWAY_URL, key: GATEWAY_KEY })
+    : null;
+  const app = createApp({ db, config, gateway });
   const jar = loadJar();
 
   let saved = true;

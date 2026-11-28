@@ -590,6 +590,23 @@ export async function gatewayReconciliation(
       nextSteps: info ? [] : advice.steps,
     };
   });
+  const ledger = rec.ledger;
+  if (
+    !ledger.balanced ||
+    ledger.succeeded_without_posting.length > 0 ||
+    ledger.postings_without_success.length > 0
+  ) {
+    const advice = exceptionAdvice(['ledger_unbalanced']);
+    exceptions.push({
+      type: 'ledger_unbalanced',
+      needsAction: true,
+      resolved: false,
+      forThisShop: false,
+      orderNumber: null,
+      why: advice.why,
+      nextSteps: advice.steps,
+    });
+  }
   const [start, end] = dayBounds(day, ctx.tzOffsetMinutes);
   const here = get<{ n: number; kes: number }>(
     ctx.db,

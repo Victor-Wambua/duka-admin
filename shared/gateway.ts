@@ -175,6 +175,14 @@ export function exceptionAdvice(flagsOrType: string[]): { why: string; steps: st
         'Request a fresh payment only once you know the first one did not go through.',
       ],
     };
+  if (has('ledger_unbalanced'))
+    return {
+      why: 'The gateway’s own books do not balance for this day: money it recorded as received does not add up with what it posted.',
+      steps: [
+        'Do not treat the gateway totals as final. Tell whoever runs the gateway.',
+        'Close the day on your own counts, and note the gateway problem in the close note.',
+      ],
+    };
   if (has('stuck_pending'))
     return {
       why: 'The request is still waiting well past its deadline.',

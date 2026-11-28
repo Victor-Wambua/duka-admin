@@ -27,8 +27,9 @@ export function DemoBar({ demo }: { demo: Demo }) {
     <>
       <header className="demo-bar" ref={bar}>
         <p>
-          <strong>Static demo.</strong> Runs in your browser on invented data; nothing is sent
-          anywhere. The real project is a Hono and SQLite server:{' '}
+          <strong>Static demo.</strong> The shop is invented and stays in your browser. M-Pesa
+          requests and the payments feed go to a live gateway running a mock Daraja: no real money
+          moves and no phone is prompted. The real project is a Hono and SQLite server:{' '}
           <a href={REPO}>source and README</a>.
         </p>
         <div className="demo-bar-actions">
@@ -58,7 +59,7 @@ export function DemoBar({ demo }: { demo: Demo }) {
       >
         <p>
           This deletes the orders, payments and closes you added in this browser and loads the
-          sample shop again.
+          sample shop again. Payments you already requested stay at the gateway.
         </p>
       </Dialog>
     </>
@@ -141,8 +142,8 @@ function GuideBody({ demo }: { demo: Demo }) {
           The real code, running in your browser. The React app, the Hono API, the order, payment
           and stock rules and the SQL schema are the files in this repository. A small adapter swaps
           the Node database for SQLite compiled to WebAssembly (sql.js), and the page answers the
-          app&rsquo;s <code>/api</code> calls by passing them to the Hono app directly. No server is
-          involved.
+          app&rsquo;s <code>/api</code> calls by passing them to the Hono app directly. The only
+          server involved is the payments gateway, which the in-browser app calls over HTTPS.
         </p>
       </section>
 
@@ -155,7 +156,11 @@ function GuideBody({ demo }: { demo: Demo }) {
               Order state machine, stock ledger and its append-only triggers, M-Pesa text parser and
               matching, end-of-day maths, role checks, CSRF token, login throttling, scrypt password
               check (N=16384) and SHA-256 session hashing. The server&rsquo;s API tests also pass
-              against this SQLite build, with the same assertions.
+              against this SQLite build, with the same assertions. The payments gateway is real and
+              live: its API, idempotency keys, payment states, double-entry ledger and
+              reconciliation. Request M-Pesa payment, the Gateway feed and the gateway figures on
+              the day close are real calls to it, and a payment it reports as succeeded is recorded
+              through the same code path as any other confirmed payment.
             </dd>
           </div>
           <div>
@@ -164,14 +169,19 @@ function GuideBody({ demo }: { demo: Demo }) {
               There is no network hop, so no HTTP headers or TLS. The cookie jar is a few lines in
               the page. The database file lives in this browser&rsquo;s IndexedDB. Because you
               control the page, sign-in and roles protect nothing here; on the real server they sit
-              behind HTTP.
+              behind HTTP. The gateway runs a mock Daraja: Safaricom&rsquo;s side, the
+              customer&rsquo;s phone and the money are simulated, so no prompt is sent and no real
+              money moves. The key in this static page is a publishable read-and-create key (public
+              by design, capped at KES 1,000 a payment, phone numbers come back masked); a
+              production back office would hold a secret key on its server.
             </dd>
           </div>
           <div>
             <dt>Not shown</dt>
             <dd>
-              A live M-Pesa connection (the real project has none either: payments arrive as pasted
-              text or CSV), several people using one shop at once, backups.
+              A real Safaricom connection (the gateway has a sandbox mode, but this demo uses its
+              mock), several people using one shop at once, backups. Payments can still be pasted as
+              text or CSV, as before.
             </dd>
           </div>
         </dl>
@@ -198,8 +208,20 @@ function GuideBody({ demo }: { demo: Demo }) {
             confirm a match. Nothing is applied until you confirm.
           </li>
           <li>
+            Open an order that still has a balance and choose Request M-Pesa payment. Pick a mock
+            scenario (the customer pays, enters the wrong PIN, cancels and so on), send it, and
+            watch the status change in the order. A success is recorded on the order for you.
+            Scenarios that need a person show up under Payments, Gateway.
+          </li>
+          <li>
+            Payments, Gateway shows what the gateway has seen. A payment whose reference is an order
+            number in this shop is offered for one-click recording; anything else, such as a payment
+            made on the Duka Storefront demo, is shown as not for this shop.
+          </li>
+          <li>
             Reports, End-of-day close. Count the cash and M-Pesa, add a note if the variance is not
-            zero, and close the day to see expected against counted.
+            zero, and close the day to see expected against counted, next to the gateway&rsquo;s own
+            totals and exceptions.
           </li>
         </ol>
         <p>
@@ -226,10 +248,14 @@ function GuideBody({ demo }: { demo: Demo }) {
         <h3>Your data</h3>
         <p>
           {demo.persistence() === 'saved'
-            ? 'Changes are saved in this browser (IndexedDB) and are never uploaded.'
-            : 'This browser blocked storage, so a reload starts over. Nothing is uploaded.'}{' '}
-          The sample shop is built relative to today, so it is regenerated on the first visit of
-          each day. Use Reset data in the bar at the top to start again now.
+            ? 'Changes are saved in this browser (IndexedDB). The shop is never uploaded.'
+            : 'This browser blocked storage, so a reload starts over. The shop is never uploaded.'}{' '}
+          What does leave the page is each M-Pesa request (the amount, the order number as the
+          reference, and the phone number you type, so use a made-up one) and the reads of the
+          gateway&rsquo;s feed and reconciliation. The demo merchant is shared by everyone trying
+          the demos, so you may see other people&rsquo;s test payments. The sample shop is built
+          relative to today, so it is regenerated on the first visit of each day. Use Reset data in
+          the bar at the top to start again now.
         </p>
       </section>
 

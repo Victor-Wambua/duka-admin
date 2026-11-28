@@ -13,6 +13,7 @@ import { Dialog } from '../ui/Dialog';
 import { Field, parseKes } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { ErrorBox, Skeleton } from '../ui/States';
+import { GatewayRequests } from './GatewayRequests';
 import { useToast } from '../ui/Toast';
 
 const ACTION_LABEL: Partial<Record<OrderStatus, string>> = {
@@ -289,6 +290,14 @@ export function OrderDrawer({
               </button>
             </form>
           ) : null}
+
+          <GatewayRequests
+            order={data}
+            onRecorded={() => {
+              void reload();
+              onChanged();
+            }}
+          />
 
           {data.payments.length > 0 ? (
             <section>

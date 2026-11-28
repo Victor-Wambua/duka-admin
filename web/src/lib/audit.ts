@@ -20,6 +20,8 @@ export function describeAudit(e: AuditEntry): string {
       const how = d.method === 'cash' ? 'Cash' : `M-Pesa ${String(d.txCode ?? '')}`.trim();
       return `${how} payment of ${formatKes(Number(d.amountKes ?? 0))} applied`;
     }
+    case 'order.gateway_requested':
+      return `Asked the payments gateway for an M-Pesa payment of ${formatKes(Number(d.amountKes ?? 0))}${d.phoneMasked ? ` from ${String(d.phoneMasked)}` : ''}`;
     default:
       return e.action;
   }

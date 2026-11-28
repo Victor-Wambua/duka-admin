@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { computeClose } from '@shared/close.js';
 import type { CloseRecord, DayFigures } from '@shared/dto.js';
+import type { GatewayReconciliationView } from '@shared/gateway.js';
+import { useGatewayStatus } from '../lib/gateway';
+import { GatewayClose } from './GatewayClose';
 import { useAuth } from '../auth';
 import { errorMessage, post } from '../lib/api';
 import { dayOf, formatDateTime, formatDay, formatKes } from '../lib/format';
@@ -25,6 +28,10 @@ export function ReportsPage() {
   const [day, setDay] = useState(() => dayOf(nowMs()));
   const view = useResource<CloseView>(`/reports/close?day=${day}`);
   const history = useResource<{ closes: CloseRecord[] }>('/reports/closes');
+  const gateway = useGatewayStatus();
+  const rec = useResource<GatewayReconciliationView>(
+    gateway?.configured ? `/gateway/reconciliation?day=${day}` : null,
+  );
 
   const f = view.data?.figures;
   const closed = view.data?.close ?? null;
@@ -167,6 +174,7 @@ export function ReportsPage() {
               key={day}
               day={day}
               figures={f}
+              gatewayUnresolved={rec.data?.unresolvedExceptions ?? 0}
               defaultFloat={view.data?.defaultFloatKes ?? 0}
               onClosed={() => {
                 void view.reload();
@@ -175,6 +183,10 @@ export function ReportsPage() {
             />
           ) : null}
         </div>
+      ) : null}
+
+      {f && gateway?.configured ? (
+        <GatewayClose day={day} status={gateway} rec={rec} closed={!!closed} />
       ) : null}
 
       <section style={{ marginTop: 'var(--s-6)' }} aria-labelledby="r-hist">
@@ -232,11 +244,13 @@ export function ReportsPage() {
 function CloseForm({
   day,
   figures: f,
+  gatewayUnresolved,
   defaultFloat,
   onClosed,
 }: {
   day: string;
   figures: DayFigures;
+  gatewayUnresolved: number;
   defaultFloat: number;
   onClosed: () => void;
 }) {
@@ -248,6 +262,7 @@ function CloseForm({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [ackPending, setAckPending] = useState(false);
+  const [ackGateway, setAckGateway] = useState(false);
   const fl = parseKes(float);
   const cc = parseKes(cash);
   const cm = parseKes(mpesa);
@@ -397,6 +412,17 @@ function CloseForm({
             Close anyway with {pending} unmatched payment{pending === 1 ? '' : 's'}
           </label>
         ) : null}
+        {gatewayUnresolved > 0 ? (
+          <label className="ack">
+            <input
+              type="checkbox"
+              checked={ackGateway}
+              onChange={(e) => setAckGateway(e.target.checked)}
+            />{' '}
+            Close anyway with {gatewayUnresolved} unresolved gateway exception
+            {gatewayUnresolved === 1 ? '' : 's'}
+          </label>
+        ) : null}
         {error ? (
           <div className="inline-error" role="alert">
             {error}
@@ -408,6 +434,7 @@ function CloseForm({
             busy ||
             !preview ||
             (pending > 0 && !ackPending) ||
+            (gatewayUnresolved > 0 && !ackGateway) ||
             (variance > 0 && note.trim().length < 3)
           }
         >

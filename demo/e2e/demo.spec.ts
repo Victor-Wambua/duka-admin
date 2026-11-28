@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { GATEWAY_ORIGIN, installFakeGateway } from './fakeGateway';
 
 async function signIn(page: Page, name: RegExp = /Amina Otieno/) {
   await page.goto('/');
@@ -7,18 +8,23 @@ async function signIn(page: Page, name: RegExp = /Amina Otieno/) {
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 }
 
-test.beforeEach(({ page }) => {
-  // Nothing may leave the page: every request must be to the demo's own origin.
+test.beforeEach(async ({ page }) => {
+  // The gateway is stubbed in every test: nothing reaches the network. The only requests that may
+  // leave the page's own origin are to the gateway's origin, and those are answered by the stub.
+  await installFakeGateway(page);
   page.on('request', (r) => {
     const url = new URL(r.url());
-    expect(['127.0.0.1', 'localhost', '']).toContain(url.hostname);
+    expect(['127.0.0.1', 'localhost', '', new URL(GATEWAY_ORIGIN).hostname]).toContain(
+      url.hostname,
+    );
   });
 });
 
 test('the notice, the guide and the Reset button', async ({ page }) => {
   await page.goto('/');
   const banner = page.getByRole('banner');
-  await expect(banner).toContainText('Static demo. Runs in your browser on invented data');
+  await expect(banner).toContainText('Static demo. The shop is invented and stays in your browser');
+  await expect(banner).toContainText('mock Daraja: no real money moves');
   await expect(banner.getByRole('link', { name: 'source and README' })).toHaveAttribute(
     'href',
     'https://github.com/Victor-Wambua/duka-admin',
